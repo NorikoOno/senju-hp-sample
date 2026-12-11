@@ -217,7 +217,7 @@ async function boot() {
   $('main').innerHTML = '<p class="center"><span class="spin"></span>読み込み中…</p>';
   try {
     const r = await call('loadAll');
-    S.data = r.data; S.base = r.base; S.site = r.site; S.dirty = {};
+    S.data = r.data; S.base = r.base; S.site = r.site; S.raw = r.raw || r.site; S.dirty = {};
     $('siteLink').href = S.site;
     render();
   } catch (e) {
@@ -242,7 +242,7 @@ const delBtn = (path, what) => `<button type="button" class="ib del" data-act="d
 function photoUrl(p) {
   if (p && p.inbox) return PENDING[p.inbox] && PENDING[p.inbox].preview;
   const src = typeof p === 'string' ? p : p && p.src;
-  return src ? S.site.replace(/\/?$/, '/') + src : '';
+  return src ? (S.raw || S.site).replace(/\/?$/, '/') + src : '';
 }
 function photoTile(p, path, i, n, extra) {
   const url = photoUrl(p);

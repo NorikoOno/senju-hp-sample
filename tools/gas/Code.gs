@@ -159,7 +159,8 @@ function loadAll(token) {
     data[key] = new Function(`${src}\n;return ${name};`)();
     base[key] = j.sha;
   }
-  return { user, site: prop('SITE_URL'), data, base };
+  // 写真のプレビューは GitHub から直接読む (公開サイトの更新を待たずに表示できる)
+  return { user, site: prop('SITE_URL'), raw: `https://raw.githubusercontent.com/${prop('GITHUB_REPO')}/main/`, data, base };
 }
 
 /** 写真 1 枚を GitHub に送る (まだ commit しない)。戻り値は blob の sha */

@@ -638,11 +638,10 @@ section{padding:64px 0}
 
 <a href="#top" class="pagetop" aria-label="ページトップへ">▲</a>
 
-<script src="news.js"></script>
-<script src="works.js"></script>
-<script src="calendar.js"></script>
-<script src="fee.js"></script>
-<script src="topics.js"></script>
+<script>
+// 管理画面で保存した内容がすぐ出るよう、データは毎回 (1分単位で) 新しく読む
+(function(){var v=Math.floor(Date.now()/60000);['news','works','calendar','fee','topics'].forEach(function(n){document.write('<script src="'+n+'.js?v='+v+'"><\/script>')})})();
+</script>
 <script>
 // お知らせ（news.js の NEWS を表示）
 (()=>{const ul=document.getElementById('news-list');if(typeof NEWS==='undefined')return;NEWS.filter(n=>n&&n.text).forEach(n=>{const li=document.createElement('li');if(n.date){const t=document.createElement('time');t.textContent=n.date;li.appendChild(t)}const sp=document.createElement('span');sp.textContent=n.text;li.appendChild(sp);ul.appendChild(li)})})();
