@@ -195,6 +195,28 @@ section{padding:64px 0}
 .gallery{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
 .gallery .photo{aspect-ratio:1}
 
+/* トピックス */
+.topics{display:grid;grid-template-columns:repeat(3,1fr);gap:18px}
+.topic{background:rgba(255,255,255,.92);border-radius:18px;overflow:hidden;box-shadow:0 2px 14px rgba(0,0,0,.06);cursor:pointer;transition:.2s;display:flex;flex-direction:column;text-align:left;border:0;padding:0;font:inherit;color:inherit}
+.topic:hover{transform:translateY(-3px);box-shadow:0 6px 20px rgba(0,0,0,.09)}
+.topic img{width:100%;aspect-ratio:4/3;object-fit:cover;background:#efebe4;display:block}
+.topic .tx{padding:14px 16px 16px}
+.topic time{font-size:.8rem;color:var(--sub)}
+.topic h3{font-size:1.05rem;font-weight:900;line-height:1.5;margin:2px 0 6px}
+.topic p{font-size:.88rem;color:var(--sub);display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;white-space:pre-line}
+.topic.noimg .tx{border-top:5px solid var(--yellow-deep)}
+.hidden{display:none!important}
+#topics:has(#topics-list:empty){display:none}
+.topic-dlg{margin:auto;border:0;padding:0;background:transparent;width:min(92vw,720px);max-height:90vh;overflow:visible}
+.topic-dlg::backdrop{background:rgba(0,0,0,.7)}
+.topic-dlg article{background:#fff;border-radius:18px;padding:24px;max-height:88vh;overflow:auto}
+.topic-dlg time{font-size:.85rem;color:var(--sub)}
+.topic-dlg h3{font-size:1.3rem;font-weight:900;margin:2px 0 14px}
+.topic-photos{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:10px;margin-bottom:14px}
+.topic-photos:empty{display:none}
+.topic-photos img{width:100%;border-radius:10px}
+.topic-body{white-space:pre-wrap}
+
 /* 生徒の作品 */
 .exhibit{margin-bottom:40px}
 .exhibit:last-child{margin-bottom:0}
@@ -263,6 +285,7 @@ section{padding:64px 0}
 
 /* スマホ */
 @media(max-width:860px){
+  .topics{grid-template-columns:repeat(2,1fr)}
   .fee-grid{columns:1}
   .menu-btn{display:block}
   .nav{position:absolute;top:64px;left:0;right:0;background:#fff;display:none;padding:12px 20px 20px;box-shadow:0 8px 16px rgba(0,0,0,.06)}
@@ -288,6 +311,7 @@ section{padding:64px 0}
   section{padding:48px 0}
 }
 @media(max-width:520px){
+  .topics{grid-template-columns:1fr}
   .insta-grid{grid-template-columns:repeat(3,1fr)}
   .cal{padding:18px 14px}
   .cal-grid{gap:4px}
@@ -312,6 +336,7 @@ section{padding:64px 0}
     <button class="menu-btn" aria-label="メニュー" aria-expanded="false">☰</button>
     <nav class="nav">
       <ul>
+        <li><a href="#topics">トピックス</a></li>
         <li><a href="#features">特徴</a></li>
         <li><a href="#schedule">稽古日</a></li>
         <li><a href="#fee">月謝</a></li>
@@ -378,6 +403,24 @@ section{padding:64px 0}
     </div>
   </div>
 </section>
+
+<!-- ============ トピックス（内容は topics.js。管理画面から更新） ============ -->
+<section id="topics">
+  <div class="container">
+    <div class="sec-title"><small>TOPICS</small><h2>トピックス</h2></div>
+    <div class="topics" id="topics-list"></div>
+    <div class="links"><button type="button" class="pill topics-more hidden" id="topics-more">もっと見る</button></div>
+  </div>
+</section>
+
+<dialog class="topic-dlg" id="topic-dlg">
+  <button class="lb-close" type="button" aria-label="閉じる">×</button>
+  <article>
+    <time></time><h3></h3>
+    <div class="topic-photos"></div>
+    <p class="topic-body"></p>
+  </article>
+</dialog>
 
 <!-- ============ 特徴 ============ -->
 <section id="features">
@@ -599,6 +642,7 @@ section{padding:64px 0}
 <script src="works.js"></script>
 <script src="calendar.js"></script>
 <script src="fee.js"></script>
+<script src="topics.js"></script>
 <script>
 // お知らせ（news.js の NEWS を表示）
 (()=>{const ul=document.getElementById('news-list');if(typeof NEWS==='undefined')return;NEWS.filter(n=>n&&n.text).forEach(n=>{const li=document.createElement('li');if(n.date){const t=document.createElement('time');t.textContent=n.date;li.appendChild(t)}const sp=document.createElement('span');sp.textContent=n.text;li.appendChild(sp);ul.appendChild(li)})})();
@@ -661,6 +705,25 @@ FEE.filter(g=>g&&g.title).forEach(g=>{const box=el('div','fee-box');box.appendCh
   const ul=el('ul','fee-list');(g.rows||[]).forEach(r=>{const li=el('li');li.appendChild(el('span',null,r.label||''));
     li.appendChild(el('span','price',r.price||''));if(r.note)li.appendChild(el('span','note2',r.note));ul.appendChild(li)});
   box.appendChild(ul);root.appendChild(box)})})();
+
+// トピックス（topics.js の TOPICS を表示。6件まで、それ以上は「もっと見る」）
+(()=>{const root=document.getElementById('topics-list');if(!root||typeof TOPICS==='undefined')return;
+const dlg=document.getElementById('topic-dlg'),more=document.getElementById('topics-more');
+const el=(tag,cls,text)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(text!=null)e.textContent=text;return e};
+const list=TOPICS.filter(t=>t&&t.title);
+list.forEach((t,i)=>{const photos=(t.photos||[]).filter(Boolean);
+  const card=el('button','topic reveal'+(photos.length?'':' noimg')+(i>=6?' hidden':''));card.type='button';
+  if(photos[0]){const img=el('img');img.src=photos[0];img.alt='';img.loading='lazy';card.appendChild(img)}
+  const tx=el('div','tx');if(t.date)tx.appendChild(el('time',null,t.date));tx.appendChild(el('h3',null,t.title));
+  if(t.body)tx.appendChild(el('p',null,t.body));card.appendChild(tx);
+  card.addEventListener('click',()=>{dlg.querySelector('time').textContent=t.date||'';dlg.querySelector('h3').textContent=t.title;
+    const ph=dlg.querySelector('.topic-photos');ph.innerHTML='';photos.forEach(src=>{const im=el('img');im.src=src;im.alt='';ph.appendChild(im)});
+    dlg.querySelector('.topic-body').textContent=t.body||'';dlg.showModal()});
+  root.appendChild(card)});
+if(list.length>6){more.classList.remove('hidden');more.addEventListener('click',()=>{root.querySelectorAll('.topic.hidden').forEach(c=>{c.classList.remove('hidden');c.classList.add('in')});more.classList.add('hidden')})}
+dlg.querySelector('.lb-close').addEventListener('click',()=>dlg.close());
+dlg.addEventListener('click',ev=>{if(ev.target===dlg)dlg.close()});
+})();
 
 // 水彩の丸
 const colors=['246,140,180','250,210,90','120,210,190','130,180,235','185,150,230','250,170,110','170,220,120'];

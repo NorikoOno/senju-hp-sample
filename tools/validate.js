@@ -9,7 +9,7 @@ const vm = require("vm");
 const { execSync } = require("child_process");
 
 const ROOT = path.resolve(__dirname, "..");
-const ALLOWED = [/^news\.js$/, /^calendar\.js$/, /^works\.js$/, /^fee\.js$/, /^works\//, /^inbox\//];
+const ALLOWED = [/^news\.js$/, /^calendar\.js$/, /^works\.js$/, /^fee\.js$/, /^topics\.js$/, /^works\//, /^topics\//, /^inbox\//];
 const errors = [];
 
 // 1. 変更ファイル
@@ -36,6 +36,15 @@ function load(file, name) {
 const news = load("news.js", "NEWS");
 const cal = load("calendar.js", "CALENDAR");
 const works = load("works.js", "WORKS");
+const topics = load("topics.js", "TOPICS");
+if (topics !== undefined && !Array.isArray(topics)) errors.push("topics.js: TOPICS は配列である必要があります");
+if (Array.isArray(topics)) topics.forEach((t, i) => {
+  if (!t || typeof t.title !== "string" || !t.title.trim()) errors.push(`topics.js: ${i + 1}件目にタイトルがありません`);
+  (t && Array.isArray(t.photos) ? t.photos : []).forEach(src => {
+    if (typeof src !== "string" || !src.startsWith("topics/")) errors.push(`topics.js: 写真は topics/ 配下にしてください: ${src}`);
+    else if (!fs.existsSync(path.join(ROOT, src))) errors.push(`topics.js: 写真が見つかりません: ${src}`);
+  });
+});
 const fee = load("fee.js", "FEE");
 if (fee !== undefined && !Array.isArray(fee)) errors.push("fee.js: FEE は配列である必要があります");
 if (Array.isArray(fee)) fee.forEach((g, i) => {
@@ -79,6 +88,7 @@ for (const p of changed) {
 }
 
 if (errors.length) {
+  if (process.env.RESULT_FILE) fs.writeFileSync(process.env.RESULT_FILE, "更新できませんでした。\n\n" + errors.join("\n") + "\n");
   console.error("検証エラー:\n- " + errors.join("\n- "));
   process.exit(1);
 }

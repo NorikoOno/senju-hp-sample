@@ -2,19 +2,20 @@
 
 公開URL: https://norikoono.github.io/senju-hp-sample/
 
-## 日常の更新 (スマホのフォームから)
+## 日常の更新 (スマホの管理画面から)
 
-お知らせ・開講日カレンダー・生徒の作品は Google フォームから、料金表は Google スプレッドシートから更新できます。
-送信すると GitHub Actions がデータファイルを書き換えて公開し、結果がメールで届きます。AI は使っていません。
+お知らせ・トピックス・開講日・生徒の作品・料金表は、合言葉で入る管理画面から更新できます。
+保存すると GitHub Actions がデータファイルを書き換えて公開し、結果が管理画面に表示されます。AI は使っていません。
 
-- 仕組みの説明: [docs/adr/0001-form-to-github-update.md](docs/adr/0001-form-to-github-update.md)
-- フォームと GAS の初期設定: [tools/gas/README.md](tools/gas/README.md)
+- 仕組みの説明: [docs/adr/0002-admin-page.md](docs/adr/0002-admin-page.md)
+- 管理画面の設定: [tools/gas/README.md](tools/gas/README.md)
 
 ## 手で直す場合
 
 | 更新したいもの | 編集するファイル | 写真の置き場所 |
 |---|---|---|
-| お知らせ | `news.js` | - |
+| お知らせ (ページ上部) | `news.js` | - |
+| トピックス | `topics.js` | `topics/` |
 | 開講日カレンダー | `calendar.js` | - |
 | 生徒の作品 | `works.js` | `works/` |
 | 月謝・入会金 (料金表) | `fee.js` | - |
@@ -28,5 +29,5 @@
 
 ```
 node tools/validate.js                       # データファイルの検査
-PAYLOAD='{"kind":"news_add","data":{"text":"テスト"}}' node tools/apply-update.js   # フォーム処理の手元実行
+RESPONSE_ID=<依頼ID> node tools/apply-update.js   # inbox/<依頼ID>.json を手元で反映
 ```

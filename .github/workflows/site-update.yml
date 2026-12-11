@@ -1,0 +1,105 @@
+# 管理画面 (GAS) → repository_dispatch(site-update) で起動し、
+# tools/apply-update.js がデータファイルを書き換えて main に commit する。AI は使わない。
+# 管理画面は run-name の "#<依頼ID>" で自分の実行を探し、RESULT>> 行を結果として表示する。
+# 設計: docs/adr/0002-admin-page.md
+name: Site update
+run-name: "${{ github.event.client_payload.kind }} #${{ github.event.client_payload.response_id }}"
+
+on:
+  repository_dispatch:
+    types: [site-update]
+
+concurrency:
+  group: site-update
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      KIND: ${{ github.event.client_payload.kind }}
+      RESPONSE_ID: ${{ github.event.client_payload.response_id }}
+      EDITOR: ${{ github.event.client_payload.email }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Git identity
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          echo "RESULT_FILE=$RUNNER_TEMP/result.md" >> "$GITHUB_ENV"
+
+      # ---------- 取り消し: まだ取り消していない一番新しい更新を revert ----------
+      - name: Revert last update
+        id: revert
+        if: env.KIND == 'revert'
+        run: |
+          reverted=$(git log --format=%B | grep -oE 'This reverts commit [0-9a-f]{40}' | awk '{print $4}' || true)
+          last=""
+          for c in $(git log -E --grep='^(site|form)-update:' --format=%H); do
+            if ! grep -q "$c" <<<"$reverted"; then last=$c; break; fi
+          done
+          if [ -z "$last" ]; then
+            echo "取り消せる更新がありません。" > "$RESULT_FILE"
+            echo "status=nochange" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          subject=$(git log -1 --format=%s "$last" | sed -E 's/^(site|form)-update: //')
+          if ! git revert --no-edit "$last"; then
+            echo "取り消せませんでした。後から別の変更が入っているため、自動では戻せません。" > "$RESULT_FILE"
+            exit 1
+          fi
+          git commit --amend -q -m "Revert: $subject" -m "This reverts commit $last." -m "by $EDITOR"
+          git push
+          echo "「$subject」を取り消しました。" > "$RESULT_FILE"
+          echo "status=ok" >> "$GITHUB_OUTPUT"
+
+      # ---------- 保存 ----------
+      - uses: actions/setup-node@v4
+        if: env.KIND == 'set'
+        with:
+          node-version: 20
+
+      - name: Prepare photos (resize, strip EXIF, convert to jpg)
+        if: env.KIND == 'set' && hashFiles('inbox/*.jpg', 'inbox/*.jpeg', 'inbox/*.png', 'inbox/*.webp', 'inbox/*.heic', 'inbox/*.heif') != ''
+        run: |
+          npm install --prefix "$RUNNER_TEMP/deps" --no-audit --no-fund --loglevel=error sharp
+          NODE_PATH="$RUNNER_TEMP/deps/node_modules" node tools/prepare-photos.js
+
+      - name: Apply update
+        if: env.KIND == 'set'
+        run: node tools/apply-update.js
+
+      - name: Validate changes
+        if: env.KIND == 'set'
+        run: node tools/validate.js
+
+      - name: Commit and push
+        id: commit
+        if: env.KIND == 'set'
+        run: |
+          git add -A
+          if git diff --cached --quiet; then
+            echo "変更はありませんでした。" > "$RESULT_FILE"
+            echo "status=nochange" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          git commit -q -m "site-update: $(head -1 "$RESULT_FILE" | sed 's/。$//')" -m "$(tail -n +3 "$RESULT_FILE" | head -c 2000)" -m "by $EDITOR (#$RESPONSE_ID)"
+          git push
+          echo "status=ok" >> "$GITHUB_OUTPUT"
+
+      # ---------- 結果 (管理画面がログから読む) ----------
+      - name: Report
+        if: always()
+        env:
+          CHANGE_STATUS: ${{ steps.commit.outputs.status || steps.revert.outputs.status }}
+        run: |
+          [ -f "$RESULT_FILE" ] || echo "処理の途中で止まりました。" > "$RESULT_FILE"
+          echo "RESULT_STATUS>> ${CHANGE_STATUS:-failed}"
+          sed 's/^/RESULT>> /' "$RESULT_FILE"

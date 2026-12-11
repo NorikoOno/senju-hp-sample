@@ -1,0 +1,529 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<base target="_top">
+<meta charset="utf-8">
+<style>
+:root{--ink:#333;--sub:#777;--line:#e6e1d8;--bg:#faf8f4;--card:#fff;--red:#e8323c;--yellow:#fdf6a8;--yellow-deep:#f0dc4a;--pink:#ee7fa6;--pink-bg:#fde6ee;--blue:#6aa8e0;--blue-bg:#e5f1fb;--green:#2e9e6a}
+*{box-sizing:border-box}
+body{margin:0;font-family:"Hiragino Maru Gothic ProN","Hiragino Sans","Meiryo",sans-serif;color:var(--ink);background:var(--bg);font-size:16px;line-height:1.6;-webkit-text-size-adjust:100%}
+button,input,textarea{font:inherit;color:inherit}
+input[type=text],input[type=password],textarea{width:100%;border:1.5px solid var(--line);border-radius:10px;padding:9px 11px;background:#fff}
+input:focus,textarea:focus{outline:none;border-color:var(--yellow-deep);box-shadow:0 0 0 3px var(--yellow)}
+textarea{resize:vertical;min-height:80px}
+label.f{display:block;font-size:.8rem;color:var(--sub);margin:8px 0 3px}
+.hidden{display:none!important}
+
+header{position:sticky;top:0;z-index:20;background:#fff;border-bottom:1px solid var(--line)}
+.hd{display:flex;align-items:center;gap:10px;padding:10px 14px;max-width:760px;margin:0 auto}
+.hd h1{font-size:1rem;margin:0;flex:1}
+.hd a,.hd button{font-size:.8rem;color:var(--sub);background:none;border:0;padding:4px;text-decoration:underline;cursor:pointer}
+.tabs{display:flex;overflow-x:auto;gap:4px;padding:0 10px 8px;max-width:760px;margin:0 auto;scrollbar-width:none}
+.tabs button{flex:none;border:0;background:var(--bg);border-radius:99px;padding:7px 14px;font-weight:700;font-size:.9rem;cursor:pointer;position:relative}
+.tabs button.on{background:var(--ink);color:#fff}
+.tabs button.dirty::after{content:"";position:absolute;top:4px;right:5px;width:8px;height:8px;border-radius:50%;background:var(--red)}
+
+main{max-width:760px;margin:0 auto;padding:14px 14px 140px}
+.intro{font-size:.85rem;color:var(--sub);margin:0 0 12px}
+.card{background:var(--card);border-radius:16px;padding:14px;margin-bottom:12px;box-shadow:0 1px 6px rgba(0,0,0,.05)}
+.card-head{display:flex;align-items:center;gap:6px;margin-bottom:4px}
+.card-head .t{flex:1;font-weight:700;font-size:.9rem;color:var(--sub);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ib{border:1.5px solid var(--line);background:#fff;border-radius:8px;min-width:34px;height:34px;padding:0 8px;cursor:pointer;font-size:.85rem}
+.ib.del{color:var(--red);border-color:#f3c4c7}
+.ib:disabled{opacity:.3}
+.add{display:block;width:100%;border:2px dashed #d8d1c4;background:transparent;border-radius:14px;padding:12px;font-weight:700;color:var(--sub);cursor:pointer;margin-bottom:12px}
+.row2{display:grid;grid-template-columns:8.5em 1fr;gap:8px}
+
+.photos{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:8px;margin-top:8px}
+.ph{position:relative;border-radius:10px;overflow:hidden;background:#efebe4;aspect-ratio:3/4}
+.ph img{width:100%;height:100%;object-fit:cover;display:block}
+.ph .new{position:absolute;left:4px;top:4px;background:var(--red);color:#fff;font-size:.65rem;border-radius:99px;padding:0 6px}
+.ph .noimg{position:absolute;inset:0;display:grid;place-items:center;font-size:.7rem;color:var(--sub);text-align:center;padding:4px}
+.ph .x{position:absolute;right:4px;top:4px;width:26px;height:26px;border-radius:50%;border:0;background:rgba(0,0,0,.6);color:#fff;cursor:pointer}
+.ph .mv{position:absolute;bottom:4px;display:flex;gap:4px;left:4px}
+.ph .mv button{width:26px;height:26px;border-radius:50%;border:0;background:rgba(255,255,255,.85);cursor:pointer;font-size:.75rem}
+.work{display:flex;flex-direction:column;gap:4px}
+.work input{padding:6px 8px;font-size:.85rem}
+.pick{display:flex;align-items:center;justify-content:center;border:2px dashed #d8d1c4;border-radius:10px;aspect-ratio:3/4;color:var(--sub);font-size:.8rem;font-weight:700;cursor:pointer;text-align:center}
+.pick input{display:none}
+
+/* カレンダー */
+.calnav{display:flex;align-items:center;justify-content:center;gap:14px;margin-bottom:10px}
+.calnav b{font-size:1.15rem;min-width:7.5em;text-align:center}
+.cal{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}
+.cal .wd{text-align:center;font-size:.75rem;color:var(--sub)}
+.cal .wd:first-child{color:var(--red)}.cal .wd:nth-child(7){color:var(--blue)}
+.cal button{aspect-ratio:1;border:0;border-radius:10px;background:var(--bg);cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;font-weight:700;padding:0}
+.cal button small{font-size:.55rem;line-height:1.1;border-radius:99px;padding:1px 4px;color:#fff}
+.cal .kids{background:var(--pink-bg)}.cal .kids small{background:var(--pink)}
+.cal .adult{background:var(--blue-bg)}.cal .adult small{background:var(--blue)}
+.cal .both{background:linear-gradient(135deg,var(--pink-bg) 50%,var(--blue-bg) 50%)}.cal .both small{background:#9a8fd0}
+.cal .off{background:#eee;color:#aaa}.cal .off small{background:#aaa}
+.legend{font-size:.8rem;color:var(--sub);margin:10px 0}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.chips button{border:1.5px solid var(--line);background:#fff;border-radius:99px;padding:5px 12px;font-size:.8rem;cursor:pointer}
+
+/* 料金 */
+.fee-row{display:grid;grid-template-columns:1fr 7em auto;gap:6px;align-items:start;padding:8px 0;border-top:1px dashed var(--line)}
+.fee-row .note{grid-column:1/3}
+.fee-row .ops{display:flex;gap:4px;grid-row:1/3;grid-column:3;flex-direction:column}
+
+/* 履歴 */
+.hist{border-bottom:1px solid var(--line);padding:10px 2px}
+.hist .d{font-size:.78rem;color:var(--sub)}
+.hist .tt{font-weight:700}
+.hist pre{margin:4px 0 0;font:inherit;font-size:.8rem;color:var(--sub);white-space:pre-wrap}
+
+/* 下のバー */
+.savebar{position:fixed;left:0;right:0;bottom:0;z-index:30;background:#fff;border-top:1px solid var(--line);padding:10px 14px calc(10px + env(safe-area-inset-bottom))}
+.savebar .in{max-width:760px;margin:0 auto;display:flex;flex-direction:column;gap:8px}
+.status{border-radius:12px;padding:8px 12px;font-size:.85rem;white-space:pre-wrap;background:var(--yellow)}
+.status.ok{background:#e3f5ea;color:#1d6b46}.status.ng{background:#fde8e9;color:#a3242b}
+.status a{color:inherit}
+.btn{border:0;border-radius:12px;padding:12px;font-weight:700;font-size:1rem;cursor:pointer;background:var(--red);color:#fff;width:100%}
+.btn:disabled{background:#ddd;color:#999;cursor:default}
+.btn.sub{background:#fff;color:var(--ink);border:1.5px solid var(--line);font-size:.85rem;padding:9px}
+.spin{display:inline-block;width:12px;height:12px;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;animation:sp 1s linear infinite;vertical-align:-1px;margin-right:6px}
+@keyframes sp{to{transform:rotate(360deg)}}
+
+/* 入室 */
+.login{max-width:360px;margin:12vh auto 0;padding:0 20px}
+.login h1{font-size:1.2rem;text-align:center}
+.login .err{color:var(--red);font-size:.85rem;min-height:1.4em}
+.center{text-align:center;color:var(--sub);padding:40px 0}
+</style>
+</head>
+<body>
+
+<!-- 入室 -->
+<div id="login" class="login hidden">
+  <h1>えどぼり書道教室<br>管理画面</h1>
+  <form id="loginForm">
+    <label class="f" for="lgName">お名前（履歴に残ります。省略可）</label>
+    <input type="text" id="lgName" autocomplete="nickname" maxlength="20">
+    <label class="f" for="lgPw">合言葉</label>
+    <input type="password" id="lgPw" autocomplete="current-password" required>
+    <p class="err" id="lgErr"></p>
+    <button class="btn" id="lgBtn">入る</button>
+  </form>
+</div>
+
+<!-- 管理画面 -->
+<div id="app" class="hidden">
+  <header>
+    <div class="hd">
+      <h1>えどぼり書道教室 管理画面</h1>
+      <a id="siteLink" href="#" target="_blank" rel="noopener">サイトを見る</a>
+      <button type="button" data-act="logout">出る</button>
+    </div>
+    <nav class="tabs" id="tabs"></nav>
+  </header>
+  <main id="main"><p class="center">読み込み中…</p></main>
+  <div class="savebar">
+    <div class="in">
+      <div class="status hidden" id="status"></div>
+      <button class="btn" id="saveBtn" data-act="save" disabled>保存してサイトに反映</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ============================================================
+//  状態
+// ============================================================
+const TABS = [['news', 'お知らせ'], ['topics', 'トピックス'], ['calendar', '日程'], ['works', '作品'], ['fee', '料金'], ['history', '履歴']];
+const LABEL = Object.fromEntries(TABS);
+const S = { token: null, name: '', site: '', data: null, base: null, dirty: {}, tab: 'news', cal: null, busy: false, hist: null };
+const PENDING = {};          // 新しい写真: name → { b64, ext, preview, sha }
+let seq = 0;
+const $ = id => document.getElementById(id);
+const h = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const clone = o => JSON.parse(JSON.stringify(o));
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const pad = n => String(n).padStart(2, '0');
+const today = () => { const d = new Date(); return `${d.getFullYear()}.${pad(d.getMonth() + 1)}.${pad(d.getDate())}`; };
+const store = {
+  get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } },
+  set(k, v) { try { localStorage.setItem(k, v); } catch (e) {} },
+  del(k) { try { localStorage.removeItem(k); } catch (e) {} },
+};
+
+// google.script.run を Promise に
+const run = (fn, ...a) => new Promise((res, rej) =>
+  google.script.run.withSuccessHandler(res).withFailureHandler(e => rej(e instanceof Error ? e : new Error(String(e))))[fn](...a));
+async function call(fn, ...a) {
+  try { return await run(fn, S.token, ...a); }
+  catch (e) {
+    if (String(e.message).includes('LOGIN_REQUIRED')) { forget(); showLogin('時間が経ったので、もう一度合言葉を入れてください'); throw new Error('__login'); }
+    throw e;
+  }
+}
+
+// ============================================================
+//  入室
+// ============================================================
+function showLogin(msg) {
+  $('app').classList.add('hidden'); $('login').classList.remove('hidden');
+  $('lgErr').textContent = msg || '';
+  $('lgName').value = store.get('edobori-admin-name') || '';
+  setTimeout(() => $('lgPw').focus(), 50);
+}
+function forget() { S.token = null; store.del('edobori-admin-token'); }
+$('loginForm').addEventListener('submit', async ev => {
+  ev.preventDefault();
+  $('lgBtn').disabled = true; $('lgErr').textContent = '';
+  try {
+    const r = await run('login', $('lgPw').value, $('lgName').value);
+    S.token = r.token; S.name = r.name;
+    store.set('edobori-admin-token', r.token); store.set('edobori-admin-name', $('lgName').value.trim());
+    $('lgPw').value = '';
+    await boot();
+  } catch (e) { $('lgErr').textContent = e.message; }
+  finally { $('lgBtn').disabled = false; }
+});
+
+async function boot() {
+  $('login').classList.add('hidden'); $('app').classList.remove('hidden');
+  $('main').innerHTML = '<p class="center"><span class="spin"></span>読み込み中…</p>';
+  try {
+    const r = await call('loadAll');
+    S.data = r.data; S.base = r.base; S.site = r.site; S.dirty = {};
+    $('siteLink').href = S.site;
+    render();
+  } catch (e) {
+    if (e.message !== '__login') $('main').innerHTML = `<p class="center">読み込めませんでした。<br>${h(e.message)}</p>`;
+  }
+}
+
+// ============================================================
+//  描画
+// ============================================================
+function render() {
+  $('tabs').innerHTML = TABS.map(([k, l]) => `<button type="button" data-tab="${k}" class="${S.tab === k ? 'on' : ''} ${S.dirty[k] ? 'dirty' : ''}">${l}</button>`).join('');
+  const f = { news: rNews, topics: rTopics, calendar: rCalendar, works: rWorks, fee: rFee, history: rHistory }[S.tab];
+  $('main').innerHTML = f();
+  const btn = $('saveBtn');
+  btn.classList.toggle('hidden', S.tab === 'history');
+  btn.disabled = S.busy || !S.dirty[S.tab];
+  btn.textContent = S.busy ? '反映中…' : S.dirty[S.tab] ? `「${LABEL[S.tab]}」を保存してサイトに反映` : '変更はありません';
+}
+const moveBtns = (path, i, n) => `<button type="button" class="ib" data-act="up" data-path="${path}.${i}" ${i === 0 ? 'disabled' : ''} aria-label="上へ">↑</button><button type="button" class="ib" data-act="down" data-path="${path}.${i}" ${i === n - 1 ? 'disabled' : ''} aria-label="下へ">↓</button>`;
+const delBtn = (path, what) => `<button type="button" class="ib del" data-act="del" data-path="${path}" data-confirm="${h(what)}を削除しますか？">削除</button>`;
+function photoUrl(p) {
+  if (p && p.inbox) return PENDING[p.inbox] && PENDING[p.inbox].preview;
+  const src = typeof p === 'string' ? p : p && p.src;
+  return src ? S.site.replace(/\/?$/, '/') + src : '';
+}
+function photoTile(p, path, i, n, extra) {
+  const url = photoUrl(p);
+  return `<div class="ph">${url ? `<img src="${h(url)}" alt="" loading="lazy">` : '<div class="noimg">写真<br>（保存後に表示）</div>'}
+    ${p && p.inbox ? '<span class="new">新</span>' : ''}
+    <button type="button" class="x" data-act="del" data-path="${path}.${i}" aria-label="写真を外す">✕</button>
+    <div class="mv">${i > 0 ? `<button type="button" data-act="up" data-path="${path}.${i}" aria-label="前へ">←</button>` : ''}${i < n - 1 ? `<button type="button" data-act="down" data-path="${path}.${i}" aria-label="後ろへ">→</button>` : ''}</div>
+  </div>${extra || ''}`;
+}
+const picker = (path, kind) => `<label class="pick">＋写真<br>を追加<input type="file" accept="image/*" multiple data-photos="${path}" data-kind="${kind}"></label>`;
+
+function rNews() {
+  const L = S.data.news;
+  return `<p class="intro">ページの一番上に出る短いお知らせです。上にあるものが先に表示されます。</p>
+  <button type="button" class="add" data-act="add" data-path="news" data-tpl="news">＋ お知らせを追加</button>
+  ${L.map((n, i) => `<div class="card">
+    <div class="card-head"><span class="t">${h(n.date) || 'お知らせ'}</span>${moveBtns('news', i, L.length)}${delBtn('news.' + i, 'このお知らせ')}</div>
+    <label class="f">日付（空欄でも可）</label><input type="text" data-path="news.${i}.date" value="${h(n.date)}" placeholder="例: 2026.12.01">
+    <label class="f">本文</label><textarea data-path="news.${i}.text" rows="2">${h(n.text)}</textarea>
+  </div>`).join('') || '<p class="center">お知らせはありません（サイトのお知らせ欄は非表示になります）</p>'}`;
+}
+
+function rTopics() {
+  const L = S.data.topics;
+  return `<p class="intro">書道展などの話題を、写真と文章で載せられます。上にあるものが先に表示されます。</p>
+  <button type="button" class="add" data-act="add" data-path="topics" data-tpl="topic">＋ トピックスを追加</button>
+  ${L.map((t, i) => `<div class="card">
+    <div class="card-head"><span class="t">${h(t.title) || '新しいトピックス'}</span>${moveBtns('topics', i, L.length)}${delBtn('topics.' + i, 'このトピックス')}</div>
+    <div class="row2"><div><label class="f">日付</label><input type="text" data-path="topics.${i}.date" value="${h(t.date)}" placeholder="2026.12.01"></div>
+    <div><label class="f">タイトル</label><input type="text" data-path="topics.${i}.title" value="${h(t.title)}" placeholder="例: 第1回 えどぼり書道展"></div></div>
+    <label class="f">本文（改行もそのまま表示されます）</label><textarea data-path="topics.${i}.body" rows="5">${h(t.body)}</textarea>
+    <label class="f">写真（1枚目が一覧に表示されます）</label>
+    <div class="photos">${(t.photos || []).map((p, j, a) => photoTile(p, `topics.${i}.photos`, j, a.length)).join('')}${picker(`topics.${i}.photos`, 'topic')}</div>
+  </div>`).join('') || '<p class="center">トピックスはありません（サイトのトピックス欄は非表示になります）</p>'}`;
+}
+
+function monthKey(d) { return `${d.getFullYear()}-${pad(d.getMonth() + 1)}`; }
+function calEntry(m) {
+  const c = S.data.calendar;
+  if (!c[m]) c[m] = { kids: [], adult: [], off: [], note: '' };
+  ['kids', 'adult', 'off'].forEach(k => { c[m][k] = (c[m][k] || []).map(Number); });
+  return c[m];
+}
+function dayState(e, d) {
+  if (e.off.includes(d)) return 'off';
+  const k = e.kids.includes(d), a = e.adult.includes(d);
+  return k && a ? 'both' : k ? 'kids' : a ? 'adult' : 'none';
+}
+function setDay(e, d, st) {
+  ['kids', 'adult', 'off'].forEach(k => { e[k] = e[k].filter(x => x !== d); });
+  if (st === 'kids' || st === 'both') e.kids.push(d);
+  if (st === 'adult' || st === 'both') e.adult.push(d);
+  if (st === 'off') e.off.push(d);
+  ['kids', 'adult', 'off'].forEach(k => e[k].sort((a, b) => a - b));
+}
+function rCalendar() {
+  if (!S.cal) S.cal = monthKey(new Date());
+  const m = S.cal, e = calEntry(m), [y, mo] = m.split('-').map(Number);
+  const first = new Date(y, mo - 1, 1).getDay(), days = new Date(y, mo, 0).getDate();
+  const TAG = { kids: 'こども', adult: '一般', both: '両方', off: '休講', none: '' };
+  let g = ['日', '月', '火', '水', '木', '金', '土'].map(w => `<div class="wd">${w}</div>`).join('');
+  for (let i = 0; i < first; i++) g += '<div></div>';
+  for (let d = 1; d <= days; d++) {
+    const st = dayState(e, d);
+    g += `<button type="button" class="${st}" data-act="day" data-day="${d}">${d}${TAG[st] ? `<small>${TAG[st]}</small>` : ''}</button>`;
+  }
+  return `<p class="intro">日にちをタップするたびに「こども → 一般 → 両方 → 休講 → なし」と切り替わります。</p>
+  <div class="card">
+    <div class="calnav"><button type="button" class="ib" data-act="cal" data-dir="-1" aria-label="前の月">‹</button><b>${y}年${mo}月</b><button type="button" class="ib" data-act="cal" data-dir="1" aria-label="次の月">›</button></div>
+    <div class="cal">${g}</div>
+    <p class="legend">こども＝幼年・小学生・中学生（木曜）／一般＝高校生・大学生・一般（日曜）</p>
+    <div class="chips">
+      <button type="button" data-act="weekly" data-dow="4" data-kind="kids">木曜を全部「こども」に</button>
+      <button type="button" data-act="clearmonth">この月を全部消す</button>
+    </div>
+    <label class="f">この月のひとこと（例: 12/31〜1/4 は冬休みです）</label>
+    <input type="text" data-path="calendar.${m}.note" value="${h(e.note)}">
+  </div>`;
+}
+
+function rWorks() {
+  const L = S.data.works;
+  return `<p class="intro">展覧会ごとに写真をまとめて載せます。写真ごとに「小4 金賞」などの一言を付けられます。</p>
+  <button type="button" class="add" data-act="add" data-path="works" data-tpl="exhibit">＋ 展覧会を追加</button>
+  ${L.map((ex, i) => `<div class="card">
+    <div class="card-head"><span class="t">${h(ex.title) || '新しい展覧会'}</span>${moveBtns('works', i, L.length)}${delBtn('works.' + i, 'この展覧会（写真もすべて）')}</div>
+    <label class="f">展覧会名</label><input type="text" data-path="works.${i}.title" value="${h(ex.title)}" placeholder="例: 第40回 大阪書道展">
+    <label class="f">一言</label><input type="text" data-path="works.${i}.note" value="${h(ex.note)}" placeholder="例: 大阪書道展に出展しました。">
+    <label class="f">作品の写真と一言</label>
+    <div class="photos">${(ex.items || []).map((w, j, a) => `<div class="work">${photoTile(w, `works.${i}.items`, j, a.length,
+      `<input type="text" data-path="works.${i}.items.${j}.caption" value="${h(w.caption)}" placeholder="小4 金賞">`)}</div>`).join('')}${picker(`works.${i}.items`, 'work')}</div>
+  </div>`).join('') || '<p class="center">作品はありません</p>'}`;
+}
+
+function rFee() {
+  const L = S.data.fee;
+  return `<p class="intro">月謝・入会金の表です。見出しごとに項目と金額を並べます。</p>
+  ${L.map((g, i) => `<div class="card">
+    <div class="card-head"><span class="t">【${h(g.title) || '見出し'}】</span>${moveBtns('fee', i, L.length)}${delBtn('fee.' + i, 'この見出し（中の項目も）')}</div>
+    <div class="row2"><div><label class="f">見出し</label><input type="text" data-path="fee.${i}.title" value="${h(g.title)}" placeholder="月謝"></div>
+    <div><label class="f">見出しの下の一言（省略可）</label><input type="text" data-path="fee.${i}.lead" value="${h(g.lead)}" placeholder="お稽古回数券 9回分"></div></div>
+    ${(g.rows || []).map((r, j, a) => `<div class="fee-row">
+      <input type="text" data-path="fee.${i}.rows.${j}.label" value="${h(r.label)}" placeholder="項目">
+      <input type="text" data-path="fee.${i}.rows.${j}.price" value="${h(r.price)}" placeholder="12,500円">
+      <div class="ops">${j > 0 ? `<button type="button" class="ib" data-act="up" data-path="fee.${i}.rows.${j}">↑</button>` : ''}<button type="button" class="ib del" data-act="del" data-path="fee.${i}.rows.${j}">✕</button></div>
+      <input type="text" class="note" data-path="fee.${i}.rows.${j}.note" value="${h(r.note)}" placeholder="補足（省略可） 例: ※テキスト代別">
+    </div>`).join('')}
+    <div class="chips"><button type="button" data-act="add" data-path="fee.${i}.rows" data-tpl="feerow" data-pos="end">＋ 項目を追加</button></div>
+  </div>`).join('')}
+  <button type="button" class="add" data-act="add" data-path="fee" data-tpl="feegroup" data-pos="end">＋ 見出しを追加</button>`;
+}
+
+function rHistory() {
+  if (!S.hist) { loadHistory(); return '<p class="center"><span class="spin"></span>読み込み中…</p>'; }
+  return `<p class="intro">管理画面からの更新の記録です（新しい順・最大20件）。</p>
+  <div class="card">${S.hist.map(x => `<div class="hist"><div class="d">${h(x.date)}${x.by ? `　${h(x.by)}` : ''}</div><div class="tt">${h(x.title)}</div>${x.detail ? `<pre>${h(x.detail)}</pre>` : ''}</div>`).join('') || '<p class="center">まだありません</p>'}</div>
+  <button type="button" class="btn sub" data-act="undo">直前の更新を取り消す</button>`;
+}
+async function loadHistory() {
+  try { S.hist = await call('history'); } catch (e) { if (e.message === '__login') return; S.hist = []; status(`履歴を読めませんでした: ${e.message}`, 'ng'); }
+  if (S.tab === 'history') render();
+}
+
+// ============================================================
+//  操作
+// ============================================================
+const TPL = {
+  news: () => ({ date: today(), text: '' }),
+  topic: () => ({ date: today(), title: '', body: '', photos: [] }),
+  exhibit: () => ({ title: '', note: '', items: [] }),
+  feerow: () => ({ label: '', price: '', note: '' }),
+  feegroup: () => ({ title: '', lead: '', rows: [{ label: '', price: '', note: '' }] }),
+};
+function get(path) { return path.split('.').reduce((o, k) => (o == null ? o : o[k]), S.data); }
+function parentOf(path) { const ks = path.split('.'); const i = Number(ks.pop()); return [get(ks.join('.')), i]; }
+function setPath(path, v) { const ks = path.split('.'); const last = ks.pop(); get(ks.join('.'))[last] = v; }
+function touch(sec) {
+  if (!S.dirty[sec]) { S.dirty[sec] = true; const b = document.querySelector(`[data-tab="${sec}"]`); if (b) b.classList.add('dirty'); }
+  const btn = $('saveBtn');
+  if (sec === S.tab && !S.busy) { btn.disabled = false; btn.textContent = `「${LABEL[sec]}」を保存してサイトに反映`; }
+}
+
+document.addEventListener('input', ev => {
+  const el = ev.target.closest('[data-path]');
+  if (!el || el.tagName === 'BUTTON' || !S.data) return;
+  setPath(el.dataset.path, el.value);
+  touch(el.dataset.path.split('.')[0]);
+});
+
+document.addEventListener('change', async ev => {
+  const el = ev.target;
+  if (!el.matches('input[type=file][data-photos]')) return;
+  const list = get(el.dataset.photos), files = [...el.files];
+  el.value = '';
+  status(`<span class="spin"></span>写真を準備しています…`);
+  for (const f of files) {
+    const name = `p${Date.now().toString(36)}${seq++}`;
+    PENDING[name] = await prepImage(f);
+    list.push(el.dataset.kind === 'work' ? { inbox: name, caption: '' } : { inbox: name });
+  }
+  status(null);
+  touch(el.dataset.photos.split('.')[0]);
+  render();
+});
+
+document.addEventListener('click', async ev => {
+  const tab = ev.target.closest('[data-tab]');
+  if (tab) { S.tab = tab.dataset.tab; if (S.tab === 'history') S.hist = null; if (!S.busy) status(null); render(); window.scrollTo(0, 0); return; }
+  const el = ev.target.closest('[data-act]');
+  if (!el) return;
+  const act = el.dataset.act, path = el.dataset.path;
+  if (act === 'logout') {
+    if (Object.values(S.dirty).some(Boolean) && !confirm('保存していない変更があります。出ますか？')) return;
+    try { await run('logout', S.token); } catch (e) {}
+    forget(); S.data = null; showLogin('');
+    return;
+  }
+  if (act === 'save') return save(S.tab);
+  if (act === 'undo') return undo();
+  if (S.busy && act !== 'cal') return;
+  if (act === 'add') {
+    const L = get(path), item = TPL[el.dataset.tpl]();
+    el.dataset.pos === 'end' ? L.push(item) : L.unshift(item);
+  } else if (act === 'del') {
+    if (el.dataset.confirm && !confirm(el.dataset.confirm)) return;
+    const [L, i] = parentOf(path); L.splice(i, 1);
+  } else if (act === 'up' || act === 'down') {
+    const [L, i] = parentOf(path), j = act === 'up' ? i - 1 : i + 1;
+    if (j < 0 || j >= L.length) return;
+    [L[i], L[j]] = [L[j], L[i]];
+  } else if (act === 'cal') {
+    const [y, m] = S.cal.split('-').map(Number);
+    S.cal = monthKey(new Date(y, m - 1 + Number(el.dataset.dir), 1));
+    render(); return;
+  } else if (act === 'day') {
+    const e = calEntry(S.cal), d = Number(el.dataset.day);
+    const order = ['none', 'kids', 'adult', 'both', 'off'];
+    setDay(e, d, order[(order.indexOf(dayState(e, d)) + 1) % order.length]);
+  } else if (act === 'weekly') {
+    const e = calEntry(S.cal), [y, m] = S.cal.split('-').map(Number), days = new Date(y, m, 0).getDate();
+    for (let d = 1; d <= days; d++) if (new Date(y, m - 1, d).getDay() === Number(el.dataset.dow)) {
+      const st = dayState(e, d);
+      setDay(e, d, st === 'adult' ? 'both' : st === 'both' ? 'both' : 'kids');
+    }
+  } else if (act === 'clearmonth') {
+    if (!confirm('この月の日程をすべて消しますか？')) return;
+    S.data.calendar[S.cal] = { kids: [], adult: [], off: [], note: '' };
+  } else return;
+  touch(S.tab);
+  render();
+});
+
+window.addEventListener('beforeunload', ev => {
+  if (S.data && Object.values(S.dirty).some(Boolean)) { ev.preventDefault(); ev.returnValue = ''; }
+});
+
+// 写真: ブラウザで長辺 1600px の JPEG に縮小 (位置情報などは消える)。読めない形式 (HEIC など) はそのまま送り、サーバー側で変換する
+async function prepImage(file) {
+  try {
+    const bmp = await createImageBitmap(file);
+    const k = Math.min(1, 1600 / Math.max(bmp.width, bmp.height));
+    const c = document.createElement('canvas');
+    c.width = Math.round(bmp.width * k); c.height = Math.round(bmp.height * k);
+    c.getContext('2d').drawImage(bmp, 0, 0, c.width, c.height);
+    const url = c.toDataURL('image/jpeg', 0.85);
+    return { ext: 'jpg', b64: url.split(',')[1], preview: url };
+  } catch (e) {
+    const b64 = await new Promise((res, rej) => { const fr = new FileReader(); fr.onload = () => res(String(fr.result).split(',')[1]); fr.onerror = rej; fr.readAsDataURL(file); });
+    const ext = ((file.name.split('.').pop() || 'jpg').toLowerCase().replace(/[^a-z0-9]/g, '') || 'jpg').slice(0, 5);
+    return { ext, b64, preview: '' };
+  }
+}
+
+// ============================================================
+//  保存・反映
+// ============================================================
+function status(html, kind) {
+  const el = $('status');
+  if (!html) { el.classList.add('hidden'); return; }
+  el.className = 'status' + (kind ? ' ' + kind : '');
+  el.innerHTML = html;
+}
+function setBusy(b) { S.busy = b; render(); }
+
+async function save(sec) {
+  if (S.busy || !S.dirty[sec]) return;
+  const value = clone(S.data[sec]);
+  if (sec === 'calendar') Object.keys(value).forEach(m => { const e = value[m]; if (!e.kids.length && !e.adult.length && !e.off.length && !String(e.note || '').trim()) delete value[m]; });
+  const names = [];
+  JSON.stringify(value, (k, v) => { if (v && typeof v === 'object' && v.inbox) names.push(v.inbox); return v; });
+  setBusy(true);
+  try {
+    const photos = [];
+    for (let i = 0; i < names.length; i++) {
+      status(`<span class="spin"></span>写真を送っています… ${i + 1}/${names.length}`);
+      const p = PENDING[names[i]];
+      if (!p.sha) p.sha = await call('uploadPhoto', p.b64);
+      photos.push({ name: names[i], ext: p.ext, sha: p.sha });
+    }
+    status('<span class="spin"></span>保存しています…');
+    const rid = await call('save', sec, value, S.base[sec], photos);
+    await watch(rid, sec);
+  } catch (e) {
+    if (e.message !== '__login') status(`保存できませんでした。\n${h(e.message)}`, 'ng');
+    setBusy(false);
+  }
+}
+
+async function undo() {
+  if (S.busy) return;
+  if (!confirm('直前の更新を取り消して、ひとつ前の状態に戻しますか？')) return;
+  setBusy(true);
+  try { await watch(await call('revert'), null); }
+  catch (e) { if (e.message !== '__login') status(`取り消せませんでした。\n${h(e.message)}`, 'ng'); setBusy(false); }
+}
+
+async function watch(rid, sec) {
+  const t0 = Date.now();
+  while (Date.now() - t0 < 6 * 60 * 1000) {
+    const sec2 = Math.round((Date.now() - t0) / 1000);
+    status(`<span class="spin"></span>サイトに反映しています…（${sec2}秒）\n1〜2分かかります。この画面は閉じても大丈夫です。`);
+    await sleep(5000);
+    let st;
+    try { st = await call('status', rid); } catch (e) { if (e.message === '__login') return; continue; }
+    if (st.state === 'waiting' || st.state === 'running') continue;
+    if (st.state === 'done' || st.state === 'nochange') {
+      if (sec) S.dirty[sec] = false;
+      await reload();
+      status(`✓ ${h(st.message || '反映しました。')}\n${st.state === 'done' ? `サイトに出るまで、さらに1〜2分かかることがあります。<a href="${h(S.site)}" target="_blank" rel="noopener">サイトを見る</a>` : ''}`, 'ok');
+      setBusy(false); S.hist = null; return;
+    }
+    status(`${st.state === 'cancelled' ? '混み合っていたため処理されませんでした。もう一度保存してください。' : h(st.message || '反映できませんでした。')}`, 'ng');
+    setBusy(false); return;
+  }
+  status('時間がかかっています。しばらくしてから「履歴」で確認してください。', 'ng');
+  setBusy(false);
+}
+
+// 保存していない項目はそのまま残し、それ以外を最新にする
+async function reload() {
+  try {
+    const r = await call('loadAll');
+    Object.keys(r.data).forEach(k => { if (!S.dirty[k]) { S.data[k] = r.data[k]; S.base[k] = r.base[k]; } });
+  } catch (e) {}
+}
+
+// ============================================================
+//  開始
+// ============================================================
+S.token = store.get('edobori-admin-token');
+S.token ? boot() : showLogin('');
+</script>
+</body>
+</html>
