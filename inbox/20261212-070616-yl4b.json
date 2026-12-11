@@ -1,0 +1,43 @@
+{
+ "section": "works",
+ "value": [
+  {
+   "title": "璞社書展",
+   "items": [
+    {
+     "inbox": "pmxjjbvvl1",
+     "caption": "小6"
+    }
+   ],
+   "note": ""
+  },
+  {
+   "note": "江戸堀連合会館にて開催しました",
+   "items": [
+    {
+     "src": "works/sample/02.jpg",
+     "caption": "小6 銀賞"
+    },
+    {
+     "src": "works/sample/01.jpg",
+     "caption": "小4 金賞"
+    },
+    {
+     "src": "works/sample/03.jpg",
+     "caption": "中2 特選"
+    },
+    {
+     "caption": "一般 入選",
+     "src": "works/sample/04.jpg"
+    },
+    {
+     "caption": "",
+     "inbox": "pmxjjb06g0"
+    }
+   ],
+   "title": "第5回 えどぼり書道展"
+  }
+ ],
+ "base": "3f41cfbcb985a121145671830a6ca33e5dca75ef",
+ "user": "扇寿"
+}
