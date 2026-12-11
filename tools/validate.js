@@ -9,7 +9,7 @@ const vm = require("vm");
 const { execSync } = require("child_process");
 
 const ROOT = path.resolve(__dirname, "..");
-const ALLOWED = [/^news\.js$/, /^calendar\.js$/, /^works\.js$/, /^works\//, /^inbox\//];
+const ALLOWED = [/^news\.js$/, /^calendar\.js$/, /^works\.js$/, /^fee\.js$/, /^works\//, /^inbox\//];
 const errors = [];
 
 // 1. 変更ファイル
@@ -36,6 +36,13 @@ function load(file, name) {
 const news = load("news.js", "NEWS");
 const cal = load("calendar.js", "CALENDAR");
 const works = load("works.js", "WORKS");
+const fee = load("fee.js", "FEE");
+if (fee !== undefined && !Array.isArray(fee)) errors.push("fee.js: FEE は配列である必要があります");
+if (Array.isArray(fee)) fee.forEach((g, i) => {
+  if (!g || typeof g.title !== "string" || !g.title.trim()) errors.push(`fee.js: ${i + 1}番目の見出しがありません`);
+  if (!g || !Array.isArray(g.rows) || !g.rows.length) errors.push(`fee.js: ${g?.title || i + 1} に項目がありません`);
+  else g.rows.forEach((r, j) => { if (!r || !String(r.label || "").trim() || !String(r.price || "").trim()) errors.push(`fee.js: ${g.title} の ${j + 1}行目に項目か金額がありません`); });
+});
 
 if (news !== undefined && !Array.isArray(news)) errors.push("news.js: NEWS は配列である必要があります");
 if (Array.isArray(news)) news.forEach((n, i) => {

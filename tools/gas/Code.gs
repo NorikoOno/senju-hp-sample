@@ -7,6 +7,7 @@
  *                         GitHub Actions (form-update) を起動する
  *   3. doPost()         … Actions からの完了通知を受け、送信者にメールし、プルダウンを更新する
  *   4. refreshChoices() … 「消すお知らせ」「消す作品」「対象の月」の選択肢をサイトのデータから作り直す
+ *   5. onFeeSheetEdit() … 料金表スプレッドシートの「反映」チェックで料金表 (fee.js) を更新する
  *
  * スクリプトプロパティ (プロジェクトの設定 → スクリプトプロパティ):
  *   GITHUB_TOKEN    fine-grained PAT。対象リポジトリのみ、Contents: Read and write
@@ -15,6 +16,7 @@
  *   NOTIFY_TOKEN    Actions からの通知の合言葉。GitHub の Actions secret NOTIFY_TOKEN と同じ値にする
  *   SITE_URL        例: https://norikoono.github.io/senju-hp-sample/
  *   FORM_ID         setup() が自動で保存する
+ *   FEE_SHEET_ID    setup() が自動で保存する (料金表スプレッドシート)
  */
 
 // ---- フォームの質問タイトル (変えると onFormSubmit が読めなくなるので注意) ----
@@ -63,11 +65,14 @@ function setup() {
   if (form.getItems().length === 0) buildForm_(form);
 
   // トリガーを張り直す
+  const feeSheet = setupFeeSheet_();
+
   ScriptApp.getProjectTriggers().forEach(t => {
-    if (['onFormSubmit', 'refreshChoices'].includes(t.getHandlerFunction())) ScriptApp.deleteTrigger(t);
+    if (['onFormSubmit', 'refreshChoices', 'onFeeSheetEdit'].includes(t.getHandlerFunction())) ScriptApp.deleteTrigger(t);
   });
   ScriptApp.newTrigger('onFormSubmit').forForm(form).onFormSubmit().create();
   ScriptApp.newTrigger('refreshChoices').timeBased().everyDays(1).atHour(5).create();
+  ScriptApp.newTrigger('onFeeSheetEdit').forSpreadsheet(feeSheet).onEdit().create();
 
   refreshChoices();
 
@@ -76,6 +81,7 @@ function setup() {
     '=== setup 完了 ===',
     `編集用URL: ${form.getEditUrl()}`,
     `回答用URL (スマホで開く): ${form.getPublishedUrl()}`,
+    `料金表スプレッドシート: ${feeSheet.getUrl()}`,
     hasUpload ? '' : [
       '',
       '★ 残り1つ手作業があります ★',
@@ -223,7 +229,7 @@ function doPost(e) {
   try { p = JSON.parse(e.postData.contents); } catch (_) {}
   if (!p.token || p.token !== prop('NOTIFY_TOKEN')) return json_({ ok: false, error: 'bad token' });
 
-  const kindLabel = (KINDS.find(k => k[1] === p.kind) || [p.kind || ''])[0];
+  const kindLabel = p.kind === 'fee' ? '料金表' : (KINDS.find(k => k[1] === p.kind) || [p.kind || ''])[0];
   const ok = p.job_status === 'success';
   let subject, body = (p.summary || '').trim() + '\n\n';
   if (!ok) {
@@ -289,6 +295,74 @@ function loadData_(file, name) {
   const res = gh_('GET', `/contents/${file}?ref=main`);
   const src = Utilities.newBlob(Utilities.base64Decode(res.content.replace(/\n/g, ''))).getDataAsString('UTF-8');
   return new Function(`${src}\n;return ${name};`)();
+}
+
+// =====================================================================
+//  5. 料金表スプレッドシート
+//     B1 のチェックを入れると、表の内容で fee.js を書き換える依頼を送る
+// =====================================================================
+const FEE_HEADER_ROW = 3;
+
+function setupFeeSheet_() {
+  if (prop('FEE_SHEET_ID')) return SpreadsheetApp.openById(prop('FEE_SHEET_ID'));
+  const ss = SpreadsheetApp.create('えどぼり書道教室 料金表');
+  PROPS.setProperty('FEE_SHEET_ID', ss.getId());
+  const sh = ss.getSheets()[0].setName('料金表');
+
+  sh.getRange('A1').setValue('サイトに反映する →').setFontWeight('bold').setHorizontalAlignment('right');
+  sh.getRange('B1').insertCheckboxes();
+  sh.getRange('C1').setValue('').setFontColor('#888888');
+  sh.getRange('A2:D2').merge().setWrap(true).setFontColor('#666666').setValue(
+    '表を直したら B1 にチェックを入れてください。1〜3分後にサイトに反映され、結果がメールで届きます。\n' +
+    '・見出しは、その見出しの最初の行だけに書けばOK\n' +
+    '・項目と金額を空にして補足だけ書いた行は「見出しの下の一言」になります\n' +
+    '・行を消したり足したりして構いません');
+  sh.setRowHeight(2, 80);
+  sh.getRange(FEE_HEADER_ROW, 1, 1, 4).setValues([['見出し', '項目', '金額', '補足']])
+    .setFontWeight('bold').setBackground('#fdf6a8');
+  sh.setFrozenRows(FEE_HEADER_ROW);
+  sh.setColumnWidth(1, 90); sh.setColumnWidth(2, 200); sh.setColumnWidth(3, 100); sh.setColumnWidth(4, 320);
+
+  // 今のサイトの料金表を書き写す
+  const rows = [];
+  (loadData_('fee.js', 'FEE') || []).forEach(g => {
+    let first = true;
+    if (g.lead) { rows.push([g.title, '', '', g.lead]); first = false; }
+    (g.rows || []).forEach(r => { rows.push([first ? g.title : '', r.label, r.price, r.note || '']); first = false; });
+  });
+  sh.getRange(FEE_HEADER_ROW + 1, 1, 200, 4).setNumberFormat('@');   // 「3,000円」などを文字のまま保つ
+  if (rows.length) sh.getRange(FEE_HEADER_ROW + 1, 1, rows.length, 4).setValues(rows);
+  return ss;
+}
+
+function onFeeSheetEdit(e) {
+  const r = e && e.range;
+  if (!r || r.getA1Notation() !== 'B1' || r.getValue() !== true) return;
+  const sh = r.getSheet();
+  if (sh.getParent().getId() !== prop('FEE_SHEET_ID')) return;
+  const status = sh.getRange('C1');
+  const lock = LockService.getScriptLock();
+  if (!lock.tryLock(10000)) return;
+  try {
+    const last = sh.getLastRow();
+    const rows = last > FEE_HEADER_ROW
+      ? sh.getRange(FEE_HEADER_ROW + 1, 1, last - FEE_HEADER_ROW, 4).getDisplayValues()
+          .filter(row => row.some(c => String(c).trim()))
+      : [];
+    if (!rows.length) throw new Error('表が空です');
+    const editor = (e.user && e.user.getEmail && e.user.getEmail() || '').toLowerCase();
+    const email = allowedEmails().includes(editor) ? editor : allowedEmails()[0];
+    gh_('POST', '/dispatches', {
+      event_type: 'form-update',
+      client_payload: { kind: 'fee', response_id: Utilities.formatDate(new Date(), 'Asia/Tokyo', 'yyyyMMdd-HHmmss'), email, data: { rows } },
+    });
+    status.setValue(`送信しました ${Utilities.formatDate(new Date(), 'Asia/Tokyo', 'M/d HH:mm')}。結果はメールで届きます`).setFontColor('#888888');
+  } catch (err) {
+    status.setValue(`送信できませんでした: ${err.message || err}`).setFontColor('#e8323c');
+  } finally {
+    r.setValue(false);
+    lock.releaseLock();
+  }
 }
 
 // =====================================================================

@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>えどぼり書道教室｜大阪市西区江戸堀の書道教室（赤居書道教室）</title>
+<title>えどぼり書道教室｜大阪市西区江戸堀の書道教室</title>
 <meta name="description" content="大阪市西区江戸堀・江戸堀連合会館2階の書道教室。幼児から大人まで、毛筆・硬筆・ペン字・筆ペン・仮名を指導。講師 井上扇寿（日展作家・日本書芸院 二科審査員）。無料体験実施中。">
 <meta property="og:title" content="えどぼり書道教室">
 <meta property="og:description" content="大阪市西区江戸堀の書道教室。幼児から大人まで。無料体験実施中。">
@@ -68,6 +68,16 @@ a{color:inherit}
 .news li+li{border-top:1px dashed #eee}
 .news time{color:var(--sub);font-size:.8rem;white-space:nowrap}
 .news-wrap:has(#news-list:empty){display:none}
+.insta-wrap{padding-top:12px}
+.insta{background:rgba(255,255,255,.9);border:2px solid #f3d6e3;border-radius:20px;padding:12px 18px}
+.insta-head{display:flex;align-items:center;gap:10px;margin-bottom:10px}
+.insta-head b{display:block;line-height:1.2}
+.insta-head small{color:var(--sub);font-size:.78rem}
+.insta-logo{width:30px;height:30px;border-radius:9px;background:radial-gradient(circle at 30% 110%,#fdf497 0%,#fd5949 45%,#d6249f 60%,#285aeb 90%);position:relative;flex:none}
+.insta-logo::before{content:"";position:absolute;inset:7px;border:2.5px solid #fff;border-radius:50%}
+.insta-follow{margin-left:auto;text-decoration:none;font-size:.8rem;font-weight:700;padding:4px 14px;border-radius:99px;background:linear-gradient(90deg,#d6249f,#fd5949);color:#fff}
+.insta-grid{display:grid;grid-template-columns:repeat(6,1fr);gap:8px}
+.insta-post{aspect-ratio:1;border-radius:8px;background:linear-gradient(135deg,#fde6ee,#efe7fa);display:grid;place-items:center;color:#c9a9bf;font-size:.75rem}
 .news b{background:var(--red);color:#fff;border-radius:99px;padding:0 12px;font-size:.8rem;white-space:nowrap}
 
 /* セクション共通 */
@@ -153,7 +163,8 @@ section{padding:64px 0}
 .cal-note:empty{display:none}
 
 /* 料金 */
-.fee-grid{display:grid;grid-template-columns:1fr 1fr;gap:28px}
+.fee-grid{columns:2;column-gap:28px}
+.fee-box{break-inside:avoid;margin-bottom:22px}
 .fee-box h3{font-size:1.15rem;font-weight:900;margin-bottom:10px}
 .fee-box h3::before{content:"【"}.fee-box h3::after{content:"】"}
 .fee-list{list-style:none}
@@ -179,11 +190,6 @@ section{padding:64px 0}
 .teacher h3 small{font-size:.9rem;color:var(--sub);margin-left:6px}
 .teacher ul{list-style:none;margin-top:10px}
 .teacher li::before{content:"■ "}
-.supervisor{margin-top:24px;display:grid;grid-template-columns:1fr 2fr;gap:20px;align-items:center;font-size:.92rem;border-top:2px dotted #ddd;padding-top:22px}
-.supervisor h4{font-weight:900;font-size:1.1rem}
-.supervisor h4 small{display:block;font-size:.8rem;color:var(--sub)}
-.supervisor ul{list-style:none;color:var(--sub)}
-.supervisor li::before{content:"・"}
 
 /* ギャラリー */
 .gallery{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
@@ -228,13 +234,6 @@ section{padding:64px 0}
 .map{width:100%;aspect-ratio:4/3;border:0;border-radius:20px;background:#efebe4}
 
 /* 他の教室 */
-.rooms{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
-.room{background:rgba(255,255,255,.9);border-radius:20px;padding:22px;text-align:center;border:3px solid #eee;text-decoration:none;transition:.2s;display:block}
-.room:hover{border-color:var(--yellow-deep);transform:translateY(-3px)}
-.room.current{border-color:var(--red)}
-.room h3{font-weight:900}
-.room p{font-size:.85rem;color:var(--sub)}
-.room .tag{display:inline-block;font-size:.72rem;background:var(--red);color:#fff;border-radius:99px;padding:0 10px;margin-bottom:4px}
 
 /* お問い合わせ */
 .contact{background:var(--yellow);padding:56px 0}
@@ -264,20 +263,20 @@ section{padding:64px 0}
 
 /* スマホ */
 @media(max-width:860px){
+  .fee-grid{columns:1}
   .menu-btn{display:block}
   .nav{position:absolute;top:64px;left:0;right:0;background:#fff;display:none;padding:12px 20px 20px;box-shadow:0 8px 16px rgba(0,0,0,.06)}
   .nav.open{display:block}
   .nav ul{flex-direction:column;align-items:stretch}
   .nav .nav-line{margin:8px 0 0;text-align:center}
   .hero{padding:28px 0 40px}
-  .hero-body,.schedule,.fee-grid,.teacher,.access,.contact-inner,.for-you,.supervisor{grid-template-columns:1fr}
+  .hero-body,.schedule,.teacher,.access,.contact-inner,.for-you{grid-template-columns:1fr}
   .features{grid-template-columns:1fr 1fr}
   .courses{grid-template-columns:repeat(3,1fr)}
   .flow{grid-template-columns:1fr 1fr}
   .step::after{display:none}
   .gallery{grid-template-columns:repeat(2,1fr)}
   .works-grid{grid-template-columns:repeat(3,1fr)}
-  .rooms{grid-template-columns:1fr}
   .badge{position:static;margin:28px auto 0;width:130px;height:130px;font-size:1.3rem}
   .panel{padding:28px 20px}
   .teacher{text-align:center}
@@ -289,6 +288,7 @@ section{padding:64px 0}
   section{padding:48px 0}
 }
 @media(max-width:520px){
+  .insta-grid{grid-template-columns:repeat(3,1fr)}
   .cal{padding:18px 14px}
   .cal-grid{gap:4px}
   .cal-grid .d{border-radius:8px}
@@ -308,7 +308,7 @@ section{padding:64px 0}
 <!-- ============ ヘッダー ============ -->
 <header class="site-header">
   <div class="container header-inner">
-    <a href="#top" class="logo"><small>赤居書道教室</small>えどぼり書道教室</a>
+    <a href="#top" class="logo"><small>大阪市西区江戸堀の書道教室</small>えどぼり書道教室</a>
     <button class="menu-btn" aria-label="メニュー" aria-expanded="false">☰</button>
     <nav class="nav">
       <ul>
@@ -329,6 +329,25 @@ section{padding:64px 0}
 <!-- ============ お知らせ（本文は news.js を編集） ============ -->
 <div class="container news-wrap">
   <div class="news"><b>お知らせ</b><ul id="news-list"></ul></div>
+</div>
+
+<!-- ============ Instagram（サンプル。連携方法が決まったら差し替え） ============ -->
+<div class="container insta-wrap" id="instagram">
+  <div class="insta">
+    <div class="insta-head">
+      <span class="insta-logo" aria-hidden="true"></span>
+      <div><b>Instagram</b><small>@account_name（サンプル）</small></div>
+      <a class="insta-follow" href="#" aria-disabled="true">フォローする</a>
+    </div>
+    <div class="insta-grid">
+      <div class="insta-post"><span>投稿1</span></div>
+      <div class="insta-post"><span>投稿2</span></div>
+      <div class="insta-post"><span>投稿3</span></div>
+      <div class="insta-post"><span>投稿4</span></div>
+      <div class="insta-post"><span>投稿5</span></div>
+      <div class="insta-post"><span>投稿6</span></div>
+    </div>
+  </div>
 </div>
 
 <!-- ============ ヒーロー ============ -->
@@ -356,7 +375,6 @@ section{padding:64px 0}
     <div class="panel message reveal">
       <p><strong>「文字は心をうつす」</strong>と言われています。</p>
       <p>幼児期のうちに美しい文字の基礎、正しい筆の持ち方、<br>筆順を学び、美しい心を育んでみませんか？</p>
-      <p class="sign">赤居書道教室 主宰 赤居杉月</p>
     </div>
   </div>
 </section>
@@ -454,27 +472,8 @@ section{padding:64px 0}
   <div class="container">
     <div class="sec-title"><small>PRICE</small><h2>月謝・入会金</h2></div>
     <div class="panel reveal">
-      <div class="fee-grid">
-        <div class="fee-box">
-          <h3>月謝</h3>
-          <p class="fee-lead">お稽古回数券 9回分</p>
-          <ul class="fee-list">
-            <li><span>幼年・小学生・中学生</span><span class="price">12,500円</span><span class="note2">※月刊書道誌「みなもと」代、硬筆テキスト代別</span></li>
-            <li><span>高校生・大学生・一般</span><span class="price">18,500円</span><span class="note2">※月刊書道誌「書源」代別</span></li>
-          </ul>
-        </div>
-        <div class="fee-box">
-          <h3>入会金</h3>
-          <ul class="fee-list">
-            <li><span>幼年・小・中・高</span><span class="price">3,000円</span></li>
-            <li><span>大学生・一般</span><span class="price">5,000円</span></li>
-          </ul>
-          <h3 style="margin-top:20px">会費</h3>
-          <ul class="fee-list">
-            <li><span>大学生・一般のみ</span><span class="price">月500円</span><span class="note2">※半年分ずつ納入</span></li>
-          </ul>
-        </div>
-      </div>
+      <!-- 料金表の中身は fee.js（スプレッドシートから更新） -->
+      <div class="fee-grid" id="fee-list"></div>
       <p class="free">体験レッスンは <span>無料</span> です！</p>
     </div>
   </div>
@@ -510,15 +509,6 @@ section{padding:64px 0}
           </ul>
         </div>
       </div>
-      <div class="supervisor">
-        <h4><small>赤居書道教室 主宰</small>赤居 杉月</h4>
-        <ul>
-          <li>日展会友</li>
-          <li>公益社団法人 日本書芸院 審査員</li>
-          <li>書道研究 璞社 参事</li>
-          <li>NHK学園 講師／杉月会 主宰</li>
-        </ul>
-      </div>
     </div>
   </div>
 </section>
@@ -534,9 +524,6 @@ section{padding:64px 0}
       <div class="photo reveal" style="background-image:url(images/gallery3.jpg)" data-label="gallery3.jpg"></div>
       <div class="photo reveal" style="background-image:url(images/gallery4.jpg)" data-label="gallery4.jpg"></div>
     </div>
-    <div class="links">
-      <a class="pill" href="https://www.instagram.com/sangetsu2353/" target="_blank" rel="noopener">Instagram</a>
-    </div>
   </div>
 </section>
 
@@ -545,9 +532,6 @@ section{padding:64px 0}
   <div class="container">
     <div class="sec-title"><small>STUDENTS' WORKS</small><h2>生徒の作品</h2></div>
     <div id="works-list"></div>
-    <div class="links">
-      <a class="pill" href="https://sangetsu2353.com/pg704.html" target="_blank" rel="noopener">展示作品を見る</a>
-    </div>
   </div>
 </section>
 
@@ -587,44 +571,26 @@ section{padding:64px 0}
   </div>
 </section>
 
-<!-- ============ 赤居書道教室の教室 ============ -->
-<section id="rooms">
-  <div class="container">
-    <div class="sec-title"><small>CLASSROOMS</small><h2>赤居書道教室の教室</h2></div>
-    <p class="lead">大阪市内3か所で教室を開いています。</p>
-    <div class="rooms">
-      <a class="room reveal" href="https://sangetsu2353.com/rooms/kumata.html" target="_blank" rel="noopener"><h3>杭全教室</h3><p>大阪市東住吉区杭全7-13-2</p></a>
-      <a class="room reveal" href="https://sangetsu2353.com/rooms/sakaguchi.html" target="_blank" rel="noopener"><h3>都島 阪口教室</h3><p>大阪市都島区友渕町</p></a>
-      <div class="room current reveal"><span class="tag">このページ</span><h3>えどぼり書道教室</h3><p>大阪市西区江戸堀3-8-1</p></div>
-    </div>
-  </div>
-</section>
-
 <!-- ============ お問い合わせ ============ -->
 <section id="contact" class="contact">
   <div class="container contact-inner">
     <div class="brand">
-      <small>赤居書道教室</small>
+      <small>大阪市西区江戸堀の書道教室</small>
       <strong>えどぼり書道教室</strong>
-      <p>大阪市西区江戸堀3-8-1 江戸堀連合会館2階<br><a href="https://sangetsu2353.com" target="_blank" rel="noopener">https://sangetsu2353.com</a></p>
+      <p>大阪市西区江戸堀3-8-1 江戸堀連合会館2階</p>
     </div>
     <div>
       <p class="stars">★★★ 無料体験実施中 ★★★<br>お気軽にお問い合わせください。</p>
       <div class="btns">
         <a class="btn line" href="https://line.me/R/ti/p/@767rigld" target="_blank" rel="noopener">LINEで問い合わせ<small>@767rigld（お返事が一番早いです）</small></a>
         <a class="btn mail" href="mailto:edobori@sangetsu2353.com?subject=%E3%81%88%E3%81%A9%E3%81%BC%E3%82%8A%E6%9B%B8%E9%81%93%E6%95%99%E5%AE%A4%20%E3%81%8A%E5%95%8F%E3%81%84%E5%90%88%E3%82%8F%E3%81%9B">メールで問い合わせ<small>edobori@sangetsu2353.com</small></a>
-        <a class="btn tel" href="tel:0667195029">電話で問い合わせ<small>06-6719-5029（赤居書道教室）</small></a>
       </div>
     </div>
   </div>
 </section>
 
 <footer class="site-footer">
-  <div class="sns">
-    <a href="https://www.instagram.com/sangetsu2353/" target="_blank" rel="noopener">Instagram</a>
-    <a href="https://www.facebook.com/392923701290419/" target="_blank" rel="noopener">Facebook</a>
-  </div>
-  &copy; <span id="year"></span> 赤居書道教室 えどぼり書道教室
+  &copy; <span id="year"></span> えどぼり書道教室
 </footer>
 
 <a href="#top" class="pagetop" aria-label="ページトップへ">▲</a>
@@ -632,6 +598,7 @@ section{padding:64px 0}
 <script src="news.js"></script>
 <script src="works.js"></script>
 <script src="calendar.js"></script>
+<script src="fee.js"></script>
 <script>
 // お知らせ（news.js の NEWS を表示）
 (()=>{const ul=document.getElementById('news-list');if(typeof NEWS==='undefined')return;NEWS.filter(n=>n&&n.text).forEach(n=>{const li=document.createElement('li');if(n.date){const t=document.createElement('time');t.textContent=n.date;li.appendChild(t)}const sp=document.createElement('span');sp.textContent=n.text;li.appendChild(sp);ul.appendChild(li)})})();
@@ -685,6 +652,15 @@ function render(){const key=months[idx],[y,m]=key.split('-').map(Number),d=data[
 prev.addEventListener('click',()=>{if(idx>0){idx--;render()}});
 next.addEventListener('click',()=>{if(idx<months.length-1){idx++;render()}});
 render()})();
+
+// 料金表（fee.js の FEE を表示）
+(()=>{const root=document.getElementById('fee-list');if(!root||typeof FEE==='undefined')return;
+const el=(tag,cls,text)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(text!=null)e.textContent=text;return e};
+FEE.filter(g=>g&&g.title).forEach(g=>{const box=el('div','fee-box');box.appendChild(el('h3',null,g.title));
+  if(g.lead)box.appendChild(el('p','fee-lead',g.lead));
+  const ul=el('ul','fee-list');(g.rows||[]).forEach(r=>{const li=el('li');li.appendChild(el('span',null,r.label||''));
+    li.appendChild(el('span','price',r.price||''));if(r.note)li.appendChild(el('span','note2',r.note));ul.appendChild(li)});
+  box.appendChild(ul);root.appendChild(box)})})();
 
 // 水彩の丸
 const colors=['246,140,180','250,210,90','120,210,190','130,180,235','185,150,230','250,170,110','170,220,120'];

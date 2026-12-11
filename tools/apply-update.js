@@ -8,6 +8,7 @@
 //   { kind: "calendar",     data: { month: "2026-12" | "2026年12月", kids, adult, off, note } }
 //   { kind: "works_add",    data: { title, note, captions } }   ← 写真は inbox/<response_id>-*.jpg
 //   { kind: "works_remove", data: { target: "item"|"exhibition", title, src } }
+//   { kind: "fee",          data: { rows: [[見出し, 項目, 金額, 補足], ...] } }  ← スプレッドシートの行
 const fs = require("fs");
 const path = require("path");
 const vm = require("vm");
@@ -100,6 +101,28 @@ ${body}
 `);
 }
 
+function writeFee(groups) {
+  const body = groups.map(g => `  {
+    title: ${q(g.title)},
+    lead: ${q(g.lead)},
+    rows: [
+${g.rows.map(r => `      { label: ${q(r.label)}, price: ${q(r.price)}, note: ${q(r.note)} },`).join("\n")}
+    ],
+  },`).join("\n");
+  fs.writeFileSync(path.join(ROOT, "fee.js"), `// ============================================================
+//  月謝・入会金（料金表）
+//  ・Google スプレッドシート「料金表」から更新されます
+//  ・手で直す場合は、見出しごとに { title, lead, rows } で書きます
+//      title … 見出し（例: 月謝）
+//      lead  … 見出しの下の一言（なければ ""）
+//      rows  … { label: 項目, price: 金額, note: 補足 }
+// ============================================================
+const FEE = [
+${body}
+];
+`);
+}
+
 // ---------- 入力の解釈 ----------
 function parseDays(s, month) {
   const [y, m] = month.split("-").map(Number);
@@ -178,6 +201,25 @@ const handlers = {
     out.push(`「${title}」に作品を${items.length}点${existing ? "追加" : "掲載"}しました。`, ``,
       ...items.map((w, i) => `${i + 1}枚目: ${w.caption || "(一言なし)"}`));
     if (captions.filter(Boolean).length > items.length) out.push(``, `※ 一言の行数が写真より多かったため、余りは使っていません。`);
+  },
+  fee() {
+    if (!Array.isArray(data.rows)) fail("料金表の行が届いていません");
+    const groups = [];
+    let cur = null;
+    data.rows.forEach((r, i) => {
+      const [title, label, price, note] = (Array.isArray(r) ? r : []).map(str);
+      if (!title && !label && !price && !note) return;           // 空行
+      if (title && (!cur || cur.title !== title)) { cur = { title, lead: "", rows: [] }; groups.push(cur); }
+      if (!cur) fail(`${i + 1}行目: 一番上の行には「見出し」を入れてください`);
+      if (!label && !price) { cur.lead = note; return; }         // 項目・金額が空 → 見出しの下の一言
+      if (!label || !price) fail(`${i + 1}行目: 「項目」と「金額」は両方入れてください (${label || price})`);
+      cur.rows.push({ label, price, note });
+    });
+    const empty = groups.filter(g => !g.rows.length).map(g => g.title);
+    if (empty.length) fail(`項目がない見出しがあります: ${empty.join("、")}`);
+    if (!groups.length) fail("料金表が空です");
+    writeFee(groups);
+    out.push("料金表を更新しました。", "", ...groups.flatMap(g => [`【${g.title}】${g.lead ? " " + g.lead : ""}`, ...g.rows.map(r => `  ${r.label}　${r.price}${r.note ? "　" + r.note : ""}`)]));
   },
   works_remove() {
     const list = load("works.js", "WORKS") || [];
