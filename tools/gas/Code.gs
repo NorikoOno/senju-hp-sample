@@ -10,15 +10,20 @@
  * 画面を開いたら合言葉 (ADMIN_PASSWORD) を入れて入室する。入室すると 6 時間有効な入室証 (トークン) を発行し、
  * 以後の操作はすべてトークンを確認してから行う。合言葉を 10 回間違えると 15 分入れなくなる。
  *
- * スクリプトプロパティ (プロジェクトの設定 → スクリプトプロパティ):
+ * 設定 (スクリプトプロパティ)。GITHUB_TOKEN と ADMIN_PASSWORD は、管理画面を初めて開いたときの
+ * 「初期設定」画面で入れる (エディタで入れてもよい)。GITHUB_REPO と SITE_URL は下の DEFAULTS が使われる。
  *   GITHUB_TOKEN    fine-grained トークン。対象リポジトリのみ。Contents: Read and write / Actions: Read-only
- *   GITHUB_REPO     例: NorikoOno/senju-hp-sample
  *   ADMIN_PASSWORD  管理画面の合言葉 (変えると、入室中の人も次の操作から入り直しになる)
- *   SITE_URL        例: https://norikoono.github.io/senju-hp-sample/
+ *   GITHUB_REPO     (省略可) 例: NorikoOno/senju-hp-sample
+ *   SITE_URL        (省略可) 例: https://norikoono.github.io/senju-hp-sample/
  */
+const DEFAULTS = {
+  GITHUB_REPO: 'NorikoOno/senju-hp-sample',
+  SITE_URL: 'https://norikoono.github.io/senju-hp-sample/',
+};
 
 const PROPS = PropertiesService.getScriptProperties();
-const prop = k => PROPS.getProperty(k) || '';
+const prop = k => PROPS.getProperty(k) || DEFAULTS[k] || '';
 const CACHE = CacheService.getScriptCache();
 const SESSION_SECONDS = 6 * 3600;
 const FILES = {
@@ -53,6 +58,50 @@ function sameText_(a, b) {
   return diff === 0;
 }
 
+// =====================================================================
+//  初期設定 (管理画面から)
+// =====================================================================
+function needsSetup_() { return !PROPS.getProperty('ADMIN_PASSWORD') || !PROPS.getProperty('GITHUB_TOKEN'); }
+
+/** 画面を開いたときに、初期設定が必要かどうかを返す */
+function setupState() { return { needsSetup: needsSetup_() }; }
+
+/** GitHub トークンが使えるか確かめる (使えなければ理由を投げる) */
+function checkToken_(token) {
+  const get = path => UrlFetchApp.fetch(`https://api.github.com/repos/${prop('GITHUB_REPO')}${path}`, {
+    headers: { Authorization: `Bearer ${token}`, Accept: 'application/vnd.github+json', 'X-GitHub-Api-Version': '2022-11-28' },
+    muteHttpExceptions: true,
+  });
+  const r = get('');
+  if (r.getResponseCode() === 401) throw new Error('トークンが正しくありません。貼り付けた値をもう一度確認してください');
+  if (r.getResponseCode() === 404) throw new Error(`このトークンでは ${prop('GITHUB_REPO')} が見えません。対象リポジトリに senju-hp-sample を選んでください`);
+  if (r.getResponseCode() >= 300) throw new Error(`GitHub に接続できませんでした (${r.getResponseCode()})`);
+  const repo = JSON.parse(r.getContentText());
+  if (!repo.permissions || !repo.permissions.push) throw new Error('このトークンには書き込み権限がありません。Contents を「Read and write」にしてください');
+  if (get('/actions/runs?per_page=1').getResponseCode() >= 300) throw new Error('このトークンでは反映状況が見えません。Actions を「Read-only」にしてください');
+}
+
+/** 初期設定: まだ設定されていないときだけ使える。トークンを確かめてから保存し、そのまま入室する */
+function initialSetup(githubToken, password, name) {
+  if (!needsSetup_()) throw new Error('初期設定はもう済んでいます。画面を読み込み直してください');
+  githubToken = String(githubToken || '').trim();
+  password = String(password || '').trim();
+  if (!githubToken) throw new Error('GitHub のトークンを貼り付けてください');
+  if (password.length < 8) throw new Error('合言葉は 8 文字以上にしてください');
+  checkToken_(githubToken);
+  PROPS.setProperties({ GITHUB_TOKEN: githubToken, ADMIN_PASSWORD: password });
+  return login(password, name);
+}
+
+/** 入室中の人が GitHub トークンを貼り替える (期限切れのとき) */
+function updateToken(token, githubToken) {
+  auth_(token, true);
+  githubToken = String(githubToken || '').trim();
+  checkToken_(githubToken);
+  PROPS.setProperty('GITHUB_TOKEN', githubToken);
+  return true;
+}
+
 /** 合言葉を確かめて入室証を返す */
 function login(password, name) {
   if (!prop('ADMIN_PASSWORD')) throw new Error('合言葉がまだ設定されていません。管理者に連絡してください');
@@ -73,11 +122,11 @@ function login(password, name) {
 function logout(token) { CACHE.remove(`s:${pwKey_()}:${token}`); }
 
 /** 入室証を確かめ、入室時の名前を返す */
-function auth_(token) {
-  if (!prop('ADMIN_PASSWORD')) throw new Error('合言葉がまだ設定されていません');
+function auth_(token, skipGithubCheck) {
+  if (!prop('ADMIN_PASSWORD')) throw new Error('LOGIN_REQUIRED');
   const who = token && CACHE.get(`s:${pwKey_()}:${token}`);
   if (!who) throw new Error('LOGIN_REQUIRED');
-  if (!prop('GITHUB_TOKEN') || !prop('GITHUB_REPO')) throw new Error('初期設定 (スクリプトプロパティ) が済んでいません');
+  if (!skipGithubCheck && !prop('GITHUB_TOKEN')) throw new Error('GitHub のトークンが設定されていません');
   CACHE.put(`s:${pwKey_()}:${token}`, who, SESSION_SECONDS);   // 使うたびに延長
   return who;
 }
@@ -224,7 +273,7 @@ function ghRaw_(method, path, body, opts) {
 
 function gh_(method, path, body) {
   const r = ghRaw_(method, path, body);
-  if (r.code === 401) throw new Error('GitHub のトークンが無効です (期限切れの可能性)。管理者に連絡してください');
+  if (r.code === 401) throw new Error('GitHub のトークンが無効です (期限切れの可能性)。「履歴」タブの一番下から貼り替えてください');
   if (r.code >= 300) throw new Error(`GitHub API エラー (${method} ${path.split('?')[0]}): ${r.code} ${r.text.slice(0, 200)}`);
   return r.text ? JSON.parse(r.text) : {};
 }
@@ -233,7 +282,7 @@ function gh_(method, path, body) {
 //  設定の確認 (エディタから実行)
 // =====================================================================
 function checkSetup() {
-  const missing = ['GITHUB_TOKEN', 'GITHUB_REPO', 'ADMIN_PASSWORD', 'SITE_URL'].filter(k => !prop(k));
+  const missing = ['GITHUB_TOKEN', 'ADMIN_PASSWORD'].filter(k => !prop(k));
   if (missing.length) throw new Error(`スクリプトプロパティが足りません: ${missing.join(', ')}`);
   const repo = gh_('GET', '');
   console.log(`リポジトリ: ${repo.full_name} / 書き込み権限: ${repo.permissions && repo.permissions.push ? 'あり' : 'なし'}`);
