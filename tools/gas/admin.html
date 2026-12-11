@@ -364,6 +364,12 @@ function rHistory() {
     <label class="f">新しいトークン（github_pat_ で始まる値）</label>
     <input type="password" id="newToken" autocomplete="off">
     <button type="button" class="btn sub" style="margin-top:8px" data-act="token">貼り替える</button>
+  </details>
+  <details class="card"><summary style="cursor:pointer;font-weight:700;font-size:.9rem">合言葉を変える</summary>
+    <label class="f">今の合言葉</label><input type="password" id="pwNow" autocomplete="current-password">
+    <label class="f">新しい合言葉（8文字以上）</label><input type="text" id="pwNew" autocomplete="off">
+    <p class="intro" style="margin-top:6px">変えると、ほかの人は次に操作したときに新しい合言葉で入り直しになります。</p>
+    <button type="button" class="btn sub" data-act="password">変える</button>
   </details>`;
 }
 async function loadHistory() {
@@ -427,6 +433,16 @@ document.addEventListener('click', async ev => {
   }
   if (act === 'save') return save(S.tab);
   if (act === 'undo') return undo();
+  if (act === 'password') {
+    status('<span class="spin"></span>変更しています…');
+    try {
+      const r = await call('changePassword', $('pwNow').value, $('pwNew').value, store.get('edobori-admin-name') || '');
+      S.token = r.token; store.set('edobori-admin-token', r.token);
+      $('pwNow').value = ''; $('pwNew').value = '';
+      status('✓ 合言葉を変えました。作業する人に新しい合言葉を伝えてください。', 'ok');
+    } catch (e) { if (e.message !== '__login') status(h(e.message), 'ng'); }
+    return;
+  }
   if (act === 'token') {
     const v = $('newToken').value;
     if (!v.trim()) return;

@@ -102,6 +102,16 @@ function updateToken(token, githubToken) {
   return true;
 }
 
+/** 合言葉を変える。今の合言葉の確認が必要。変えた人はそのまま入室を続けられ、他の人は入り直しになる */
+function changePassword(token, current, next, name) {
+  auth_(token, true);
+  if (!sameText_(String(current || '').trim(), prop('ADMIN_PASSWORD').trim())) throw new Error('今の合言葉が違います');
+  next = String(next || '').trim();
+  if (next.length < 8) throw new Error('新しい合言葉は 8 文字以上にしてください');
+  PROPS.setProperty('ADMIN_PASSWORD', next);
+  return login(next, name);
+}
+
 /** 合言葉を確かめて入室証を返す */
 function login(password, name) {
   if (!prop('ADMIN_PASSWORD')) throw new Error('合言葉がまだ設定されていません。管理者に連絡してください');
