@@ -55,6 +55,8 @@ jobs:
             echo "取り消せませんでした。後から別の変更が入っているため、自動では戻せません。" > "$RESULT_FILE"
             exit 1
           fi
+          # 取り消しで処理済みの依頼ファイルが inbox/ に戻ってくるので片付ける
+          find inbox -type f ! -name 'README*' -exec git rm -q {} +
           git commit --amend -q -m "Revert: $subject" -m "This reverts commit $last." -m "by $EDITOR"
           git push
           echo "「$subject」を取り消しました。" > "$RESULT_FILE"
